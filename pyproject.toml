@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chicago-surge-demo"
+version = "1.0.0"
+description = "Offline Chicago taxi pickup demand replay"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+surge-demo = "surge_pricing.__main__:main"
+
+[tool.setuptools]
+packages = ["surge_pricing"]
+
+[tool.setuptools.package-data]
+surge_pricing = ["pickups.csv", "report.html"]
