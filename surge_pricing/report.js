@@ -11,8 +11,7 @@ scrub.max = frames.length - 1;
 // Start at the first surge so the opening view shows the pricing decision.
 let index = Math.max(0, frames.findIndex(([,rows]) => peak(rows)[2] > 1));
 let selected = peak(frames[index][1])[0];
-let mode = navigator.onLine ? 'streets' : 'zones';
-let timer = null, map = null, overlays = [], info = null, lastLocation = null, inspected = null;
+let timer = null, map = null, overlays = [], info = null, inspected = null;
 const maxVolume = Math.max(1, ...frames.map((_, i) => pickups(i).length));
 const bars = frames.map((_, i) => {
   const bar = document.createElement('i');
@@ -71,7 +70,7 @@ function drawDiagram(rows, batch) {
 
 function choose(name) {
   pause();
-  if (map && mode === 'streets') {
+  if (map && navigator.onLine) {
     const [lat,lng] = sites[name];
     map.panTo({lat,lng});
   }
@@ -102,28 +101,25 @@ function drawGoogle(rows, batch) {
 }
 
 function updateMap(rows, batch) {
-  const [lat,lng] = inspected ? [inspected.lat, inspected.lng] : sites[selected];
-  const location = inspected ? 'Offset '+inspected.offset : selected+' pickup center';
-  const streets = mode === 'streets';
-  el('streets').setAttribute('aria-pressed', streets);
-  el('zones').setAttribute('aria-pressed', !streets);
-  el('plot').hidden = streets;
-  el('gmap').hidden = !(streets && map);
-  el('streetmap').hidden = !(streets && !map);
-  el('external').href = 'https://www.google.com/maps/search/?api=1&query='+lat+','+lng;
-  if (!streets) {
-    drawDiagram(rows,batch);
-    el('mapnote').textContent = 'North up · dots are pickups · rings mark 500 m';
-  } else if (map) {
+  const showGoogle = Boolean(map && navigator.onLine);
+  el('plot').hidden = showGoogle;
+  el('gmap').hidden = !showGoogle;
+  el('connect').hidden = showGoogle;
+  if (showGoogle) {
     drawGoogle(rows,batch);
-    if (inspected) { map.panTo({lat,lng}); info.setPosition({lat,lng}); info.setContent(location); info.open({map,shouldFocus:false}); }
-    el('mapnote').textContent = 'Google Maps · pickup dots and 500 m catchments';
-  } else {
-    if (location !== lastLocation) {
-      el('streetmap').src = 'https://maps.google.com/maps?q='+lat+','+lng+'&z=15&output=embed';
-      lastLocation = location;
+    if (inspected) {
+      const location = {lat:inspected.lat, lng:inspected.lng};
+      map.panTo(location);
+      info.setPosition(location);
+      info.setContent('Offset '+inspected.offset);
+      info.open({map,shouldFocus:false});
     }
-    el('mapnote').textContent = location+' · Catchments shows the spatial calculation';
+    el('mapnote').textContent = 'Google Maps · rings show neighborhood catchments';
+  } else {
+    drawDiagram(rows,batch);
+    el('mapnote').textContent = navigator.onLine
+      ? 'Local catchments · connect Google Maps below for street detail'
+      : 'Offline · showing local catchments';
   }
 }
 
@@ -173,7 +169,6 @@ function render() {
       inspected = event;
       const nearest = Object.entries(event.matches).sort((a,b)=>a[1]-b[1])[0];
       if (nearest) selected = nearest[0];
-      mode = navigator.onLine ? 'streets' : 'zones';
       render(); el('replay').scrollIntoView();
     };
     row.insertCell().append(inspect);
@@ -188,7 +183,7 @@ function seek(i) {
   inspected = null;
   index = i;
   selected = peak(frames[i][1])[0];
-  if (map && mode === 'streets') {
+  if (map && navigator.onLine) {
     const [lat,lng] = sites[selected];
     map.panTo({lat,lng});
   }
@@ -201,18 +196,19 @@ el('play').onclick = () => {
   timer=setInterval(() => { if (index < frames.length-1) seek(index+1); if (index === frames.length-1) pause(); },1800);
 };
 scrub.oninput = () => { pause(); seek(Number(scrub.value)); };
-el('streets').onclick = () => { mode='streets'; render(); };
-el('zones').onclick = () => { mode='zones'; render(); };
-window.addEventListener('resize', () => { if(mode==='zones') render(); });
-window.addEventListener('offline', () => { mode='zones'; render(); });
+window.addEventListener('resize', () => {
+  if (!el('plot').hidden) drawDiagram(frames[index][1],pickups(index));
+});
+window.addEventListener('offline', render);
+window.addEventListener('online', render);
 function mapFailure() {
-  map=null; mode='zones'; render(); el('connect').open=true;
+  map=null; render(); el('connect').open=true;
   el('mapstatus').textContent='Google Maps overlays could not load. Check the key, allowed referrer and network, then reload to retry.';
 }
 window.gm_authFailure = mapFailure;
 window.initSurgeMap = () => {
   try {
-    mode='streets'; el('gmap').hidden=false;
+    el('plot').hidden=true; el('gmap').hidden=false;
     map=new google.maps.Map(el('gmap'),{center:{lat:41.8855,lng:-87.638},zoom:14,mapTypeControl:false,streetViewControl:false});
     info=new google.maps.InfoWindow({disableAutoPan:true});
     const bounds=new google.maps.LatLngBounds();

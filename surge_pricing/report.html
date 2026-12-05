@@ -9,13 +9,12 @@
 <div class="intro"><div class="eyebrow">Chicago, Illinois <span> / </span> Taxi demand</div>
 <h1>Chicago surge monitor</h1><p>Follow pickup requests from the location topic to a neighborhood fare.</p></div>
 <section id="replay" class="workspace">
-<div class="mapcard"><div class="cardhead"><h2>Demand map</h2><div class="toggle" aria-label="Map mode"><button id="streets">Google Maps</button><button id="zones">Catchments</button></div></div>
+<div class="mapcard"><div class="cardhead"><h2>Demand map</h2><small>500 m catchments · pickup locations</small></div>
 <div class="mapwrap">
-<iframe id="streetmap" title="Google Maps street map of the selected Chicago pickup site" referrerpolicy="no-referrer-when-downgrade"></iframe>
 <div id="gmap" hidden></div><canvas id="plot" width="900" height="430" hidden aria-label="North-up catchment diagram with pickup locations"></canvas>
 </div>
-<div class="mapfoot"><span id="mapnote"></span><a id="external" target="_blank" rel="noopener">Open in Maps ↗</a></div>
-<details id="connect"><summary>Connect Google Maps overlays</summary><form id="keyform"><label>Maps JavaScript API browser key <input type="password" id="mapkey" required autocomplete="off"></label><button>Connect</button></form><small>Draw all pickup dots and 500 m circles on Google's street map. The key stays in this page for this session.</small><div id="mapstatus" role="status"></div></details>
+<div class="mapfoot"><span id="mapnote"></span></div>
+<details id="connect" open><summary>Add Google street map</summary><form id="keyform"><label>Maps JavaScript API browser key <input type="password" id="mapkey" required autocomplete="off"></label><button>Connect</button></form><small>Connect once for this page load to display streets underneath the catchments. The replay also works offline.</small><div id="mapstatus" role="status"></div></details>
 </div>
 <aside class="sitecard"><div class="eyebrow">Window snapshot</div><h2>Neighborhood fares</h2><p>Select a site. Bars show its fare across the replay.</p><div id="sitelist"></div>
 <div class="fare"><div class="eyebrow">Example ride · $20 base fare</div><div><strong id="fare"></strong><span id="fareplace"></span></div></div></aside>
