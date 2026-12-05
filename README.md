@@ -1,6 +1,6 @@
 # Chicago taxi surge pricing
 
-Replay a rush of synthetic Chicago taxi pickups and watch demand move from the Loop to River North. The local demo runs offline with Python 3.11+ and its standard library.
+Replay a rush of synthetic Chicago taxi pickups and watch demand move from the Loop to River North. The pipeline runs locally with Python 3.11+ and its standard library. An interactive Google street map locates each neighborhood and pickup. The catchment diagram also works offline.
 
 ## Run the demo
 
@@ -10,7 +10,14 @@ From the repository root, run:
 python3 -m surge_pricing
 ```
 
-Open `demo-output/report.html` in a browser and move the time slider. The second window has five Loop pickups and a 2.00× multiplier. The third has no pickups anywhere. In the fourth, River North reaches 1.50×. The terminal prints the latest cached values. For an independent replay, choose a fresh directory with `--output demo-output/second-run`.
+Open `demo-output/report.html` and press **Play replay** to follow 59 pickups across 12 windows. The report opens on the first Loop surge. Five pickups inside 500 m turn a $20 fare into $40. Move one window forward to see all three fares return to $20, then follow the next rush into River North and West Loop.
+
+- **Locate a pickup.** Select a neighborhood or click an offset in the location topic to center Google Maps on its coordinates. The street map needs internet access and works without entering a key.
+- **Inspect the calculation.** Switch to **Catchments** to see pickups and radius rings together. In window six, offset 25 falls inside both the Loop and River North catchments. Offset 22 falls outside all three. Click either offset to inspect its location. The pipeline panels show the offsets, match count, cache size and history length for the selected window.
+- **Enable overlays on Google Maps.** To put the rings and pickups directly on Google's interactive street map, expand **Connect Google Maps overlays** and supply a browser key for the Maps JavaScript API. The key is used for this page load. For a key restricted to a website, serve the report with `python3 -m http.server 8000 --bind 127.0.0.1 --directory demo-output`, open `http://127.0.0.1:8000/report.html` and allow that origin in the key restrictions. [Google Maps demo key guide](https://developers.google.com/maps/documentation/javascript/demo-key)
+- **Compare the design choices.** The design notes connect the radius calculation to the original pairwise comparison and show the original latency measurements behind the Redis serving path and PostgreSQL history sink.
+
+To generate a fresh replay while keeping an earlier result, pass `--output demo-output/second-run`.
 
 ## What runs locally
 
@@ -21,7 +28,7 @@ Open `demo-output/report.html` in a browser and move the time slider. The second
 | Spark micro-batches | UTC event-time windows of 10 seconds, including empty windows between pickups |
 | Redis | In-memory latest count and multiplier per site |
 | PostgreSQL | SQLite history keyed by window start and site |
-| Dash map | Self-contained HTML coordinate map and demand table |
+| Dash map | Google Maps, offline catchments, and a window-by-window event inspector |
 
 Each pickup counts at every site within 0.5 km (inclusive), using great-circle distance. Counts reset on UTC clock boundaries at seconds 00, 10, 20, 30, 40 and 50. The demo assigns 1.00× for zero or one pickup, adds 0.25× per additional pickup and caps the multiplier at 2.00×. These thresholds are illustrative. The replay covers the first occupied window through the last and publishes its results together after validation succeeds.
 

@@ -89,6 +89,12 @@ def replay(messages, db: sqlite3.Connection):
         db.execute("""CREATE TABLE history (
             window_start INTEGER NOT NULL, site TEXT NOT NULL, pickups INTEGER NOT NULL,
             multiplier REAL NOT NULL, PRIMARY KEY (window_start, site))""")
+        db.execute("""CREATE TABLE pickups (
+            offset INTEGER PRIMARY KEY, window_start INTEGER NOT NULL, event_time TEXT NOT NULL,
+            latitude REAL NOT NULL, longitude REAL NOT NULL)""")
+        db.execute("""CREATE TABLE matches (
+            offset INTEGER NOT NULL REFERENCES pickups(offset), site TEXT NOT NULL,
+            distance_km REAL NOT NULL, PRIMARY KEY(offset, site))""")
         for msg in messages:
             # Discard fractional seconds before converting to Unix time.
             second = int(msg.timestamp.replace(microsecond=0).timestamp())
@@ -101,9 +107,13 @@ def replay(messages, db: sqlite3.Connection):
             while window < start:
                 publish(window)
                 window += WINDOW_SECONDS
+            db.execute("INSERT INTO pickups VALUES (?, ?, ?, ?, ?)",
+                       (msg.offset, start, msg.timestamp.isoformat(), msg.latitude, msg.longitude))
             for name, site in SITES.items():
+                distance = distance_km(msg.latitude, msg.longitude, site)
                 # One micrometre of slack absorbs floating-point error at the radius.
-                if distance_km(msg.latitude, msg.longitude, site) <= RADIUS_KM + 1e-9:
+                if distance <= RADIUS_KM + 1e-9:
+                    db.execute("INSERT INTO matches VALUES (?, ?, ?)", (msg.offset, name, distance))
                     counts[name] += 1
         if window is not None:
             publish(window)

@@ -16,4 +16,4 @@ surge-demo = "surge_pricing.__main__:main"
 packages = ["surge_pricing"]
 
 [tool.setuptools.package-data]
-surge_pricing = ["pickups.csv", "report.html"]
+surge_pricing = ["pickups.csv", "report.html", "report.css", "report.js"]

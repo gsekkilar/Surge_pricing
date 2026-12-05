@@ -23,11 +23,20 @@ class ReplayTests(unittest.TestCase):
 
     def test_showcase(self):
         latest, count = run(PACKAGE / "pickups.csv", self.target)
-        self.assertEqual((count, latest["River North"]), (4, (3, 1.5)))
+        self.assertEqual((count, latest["River North"]), (12, (1, 1.0)))
         with closing(sqlite3.connect(self.target / "history.sqlite3")) as db:
-            rows = db.execute("SELECT pickups, multiplier FROM history WHERE site='Loop' ORDER BY window_start")
+            rows = db.execute("SELECT pickups, multiplier FROM history WHERE site='Loop' ORDER BY window_start LIMIT 4")
             self.assertEqual(list(rows), [(1, 1.0), (5, 2.0), (0, 1.0), (1, 1.0)])
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 12)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM history").fetchone()[0], 36)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM pickups").fetchone()[0], 59)
+            self.assertEqual(db.execute("""SELECT COUNT(*) FROM pickups p LEFT JOIN matches m
+                                           ON m.offset=p.offset WHERE m.site IS NULL""").fetchone()[0], 2)
+            self.assertEqual(list(db.execute("SELECT site FROM matches WHERE offset=25 ORDER BY site")),
+                             [("Loop",), ("River North",)])
+            discrepancies = db.execute("""SELECT h.window_start, h.site FROM history h
+                WHERE h.pickups != (SELECT COUNT(*) FROM matches m JOIN pickups p ON p.offset=m.offset
+                                    WHERE h.window_start=p.window_start AND h.site=m.site)""")
+            self.assertEqual(list(discrepancies), [])
         first = (self.target / "report.html").read_bytes()
         run(PACKAGE / "pickups.csv", self.root / "again")
         self.assertEqual(first, (self.root / "again/report.html").read_bytes())

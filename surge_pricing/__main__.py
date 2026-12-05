@@ -1,6 +1,7 @@
 """Run a replay and publish its history and offline map in a fresh directory."""
 
 import argparse
+from collections import defaultdict
 import csv
 import json
 import sqlite3
@@ -10,7 +11,7 @@ from itertools import groupby
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .pipeline import SITES, location_topic, replay
+from .pipeline import RADIUS_KM, WINDOW_SECONDS, SITES, location_topic, replay
 
 PACKAGE = Path(__file__).parent
 
@@ -27,9 +28,18 @@ def run(source: Path, output: Path):
             latest = replay(location_topic(source), db)
             rows = db.execute("SELECT window_start, site, pickups, multiplier FROM history ORDER BY window_start, site")
             frames = [(start, [row[1:] for row in group]) for start, group in groupby(rows, lambda row: row[0])]
+            events = defaultdict(list)
+            matches = defaultdict(dict)
+            for offset, site, km in db.execute("SELECT * FROM matches ORDER BY offset, site"):
+                matches[offset][site] = round(km * 1000, 1)
+            for offset, start, stamp, lat, lng in db.execute("SELECT * FROM pickups ORDER BY offset"):
+                events[start].append(dict(offset=offset, time=stamp, lat=lat, lng=lng, matches=matches[offset]))
         template = (PACKAGE / "report.html").read_text(encoding="utf-8")
-        payload = json.dumps({"frames": frames, "sites": SITES})
-        (bundle / "report.html").write_text(template.replace("__DATA__", payload), encoding="utf-8")
+        payload = json.dumps({"frames": frames, "sites": SITES, "events": events,
+                              "radius": RADIUS_KM * 1000, "seconds": WINDOW_SECONDS})
+        (bundle / "report.html").write_text(template.replace("__DATA__", payload)
+                                            .replace("/* STYLES */", (PACKAGE / "report.css").read_text())
+                                            .replace("/* SCRIPT */", (PACKAGE / "report.js").read_text()), encoding="utf-8")
         bundle.rename(output)
     return latest, len(frames)
 
