@@ -18,6 +18,16 @@ Open `demo-output/report.html` and press **Play replay** to follow 59 pickups ac
 
 To generate a fresh replay while keeping an earlier result, pass `--output demo-output/second-run`.
 
+### Recover the personal demo key
+
+The [encrypted backup](config/personal-demo-key.age) uses age with the maintainer’s Ed25519 SSH public key. Keep a recoverable copy of the matching private key. On macOS, with `age` installed, copy the decrypted browser key to the clipboard and paste it into **Add Google street map**:
+
+```sh
+age --decrypt --identity ~/.ssh/id_ed25519 config/personal-demo-key.age | pbcopy
+```
+
+The website continues to use its separately configured `SURGE_MAPS_BROWSER_KEY`.
+
 ## What runs locally
 
 | Original component | Local equivalent |
