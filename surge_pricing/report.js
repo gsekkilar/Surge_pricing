@@ -221,12 +221,39 @@ window.initSurgeMap = () => {
     render();
   } catch { mapFailure(); }
 };
+const storageName = 'chicago-surge.maps-browser-key';
+function savedKey() {
+  try { return localStorage.getItem(storageName); }
+  catch { return null; } // Some private windows and file previews disable storage.
+}
+function connectMaps(key) {
+  if (!key || el('keyform').querySelector('button').disabled) return;
+  const script = document.createElement('script');
+  const query = new URLSearchParams({key,callback:'initSurgeMap',loading:'async',v:'quarterly'});
+  script.src = 'https://maps.googleapis.com/maps/api/js?'+query;
+  script.async = true;
+  script.onerror = mapFailure;
+  el('keyform').querySelector('button').disabled = true;
+  el('mapstatus').textContent = 'Connecting…';
+  document.head.append(script);
+}
 el('keyform').onsubmit = event => {
   event.preventDefault();
-  const script=document.createElement('script');
-  const query=new URLSearchParams({key:el('mapkey').value.trim(),callback:'initSurgeMap',loading:'async',v:'quarterly'});
-  script.src='https://maps.googleapis.com/maps/api/js?'+query; script.async=true; script.onerror=mapFailure;
-  el('mapkey').value=''; el('keyform').querySelector('button').disabled=true;
-  el('mapstatus').textContent='Connecting…'; document.head.append(script);
+  const key = el('mapkey').value.trim();
+  el('mapkey').value = '';
+  if (key && el('rememberKey').checked) {
+    try { localStorage.setItem(storageName,key); }
+    catch { /* Still connect for this visit if browser storage is unavailable. */ }
+    el('forgetKey').hidden = !savedKey();
+  }
+  connectMaps(key);
 };
+el('forgetKey').onclick = () => {
+  try { localStorage.removeItem(storageName); }
+  catch { return; }
+  window.location.reload();
+};
+el('forgetKey').hidden = !savedKey();
 render();
+const initialKey = savedKey() || window.surgeMapsBrowserKey;
+if (initialKey) connectMaps(initialKey);

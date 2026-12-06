@@ -13,8 +13,8 @@
 <div class="mapwrap">
 <div id="gmap" hidden></div><canvas id="plot" width="900" height="430" hidden aria-label="North-up catchment diagram with pickup locations"></canvas>
 </div>
-<div class="mapfoot"><span id="mapnote"></span></div>
-<details id="connect" open><summary>Add Google street map</summary><form id="keyform"><label>Maps JavaScript API browser key <input type="password" id="mapkey" required autocomplete="off"></label><button>Connect</button></form><small>Connect once for this page load to display streets underneath the catchments. The replay also works offline.</small><div id="mapstatus" role="status"></div></details>
+<div class="mapfoot"><span id="mapnote"></span><button type="button" id="forgetKey" hidden>Forget saved key</button></div>
+<details id="connect" open><summary>Add Google street map</summary><form id="keyform"><label>Maps JavaScript API browser key <input type="password" id="mapkey" required autocomplete="off"></label><button>Connect</button></form><label><input type="checkbox" id="rememberKey" form="keyform"> Remember on this browser</label><div id="mapstatus" role="status"></div></details>
 </div>
 <aside class="sitecard"><div class="eyebrow">Window snapshot</div><h2>Neighborhood fares</h2><p>Select a site. Bars show its fare across the replay.</p><div id="sitelist"></div>
 <div class="fare"><div class="eyebrow">Example ride · $20 base fare</div><div><strong id="fare"></strong><span id="fareplace"></span></div></div></aside>
