@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicago · Surge pricing observatory</title>
+<style>/* STYLES */</style></head>
+<body>
+<header><div class="brand"><b aria-hidden="true">≋</b> Surge pricing observatory</div><nav><a href="#replay">Replay</a><a href="#pipeline">Pipeline</a><a href="#design">Design notes</a></nav></header>
+<main>
+<div class="intro"><div class="eyebrow">Chicago, Illinois <span> / </span> Taxi demand</div>
+<h1>Chicago surge monitor</h1><p>Follow pickup requests from the location topic to a neighborhood fare.</p></div>
+<section id="replay" class="workspace">
+<div class="mapcard"><div class="cardhead"><h2>Demand map</h2><small>500 m catchments · pickup locations</small></div>
+<div class="mapwrap">
+<div id="gmap" hidden></div><canvas id="plot" width="900" height="430" hidden aria-label="North-up catchment diagram with pickup locations"></canvas>
+</div>
+<div class="mapfoot"><span id="mapnote"></span><button type="button" id="forgetKey" hidden>Forget saved key</button></div>
+<details id="connect" open><summary>Add Google street map</summary><form id="keyform"><label>Maps JavaScript API browser key <input type="password" id="mapkey" required autocomplete="off"></label><button>Connect</button></form><label><input type="checkbox" id="rememberKey" form="keyform"> Remember on this browser</label><div id="mapstatus" role="status"></div></details>
+</div>
+<aside class="sitecard"><div class="eyebrow">Window snapshot</div><h2>Neighborhood fares</h2><p>Select a site. Bars show its fare across the replay.</p><div id="sitelist"></div>
+<div class="fare"><div class="eyebrow">Example ride · $20 base fare</div><div><strong id="fare"></strong><span id="fareplace"></span></div></div></aside>
+<div class="transport"><div class="playrow"><button id="play">▶ Play replay</button><span id="time"></span><span id="progress"></span></div>
+<label for="scrub">Pickup volume by window</label><div id="bars" aria-hidden="true"></div><input id="scrub" type="range" min="0" value="0" aria-label="Replay window"></div>
+</section>
+<section id="pipeline"><div class="eyebrow">Event lineage</div><h2>Inside this micro-batch</h2>
+<div class="stages"><article><small>Ingestion · Kafka mock</small><strong id="received"></strong><span id="offsets"></span></article>
+<article><small>Aggregation · Spark mock</small><strong id="assignments"></strong><span>Within 500 m of a site</span></article>
+<article><small>Serving · Redis mock</small><strong id="keys"></strong><span>Latest value per neighborhood</span></article>
+<article><small>History · SQLite</small><strong id="records"></strong><span>Site snapshots through this window</span></article></div>
+<details open class="trace"><summary>Inspect the location topic</summary><div class="scroll"><table><thead><tr><th>Offset</th><th>Event time · UTC</th><th>Pickup coordinates</th><th>Catchment membership</th></tr></thead><tbody id="events"></tbody></table></div></details></section>
+<section id="design"><div class="eyebrow">Architecture</div><h2>Why the pipeline is built this way</h2>
+<div class="notes"><article><small>Spatial aggregation</small><h3>Bound the neighborhood</h3><p>The original distance comparison considered 999 neighbors for one pickup in a batch of 1,000. This replay tests each pickup against three fixed centers using great-circle distance. A request can match multiple sites or fall outside every circle.</p><p id="checks"></p></article>
+<article><small>Serving and retention</small><h3>One stream, two reads</h3><p>In the prototype, Spark fed Redis for Dash’s current prices and PostgreSQL for historical analysis. Here a dictionary holds the latest prices and SQLite retains every window. Scrubbing the replay reads that saved history.</p><table><caption>Original prototype · median latency</caption><thead><tr><th>Operation</th><th>PostgreSQL</th><th>Redis</th></tr></thead><tbody><tr><td>Read</td><td>8.66 ms</td><td>0.53 ms</td></tr><tr><td>Write</td><td>8.59 ms</td><td>0.44 ms</td></tr></tbody></table></article>
+<article><small>Event time and pricing</small><h3>Let a surge expire</h3><p>Synthetic pickups stand in for the Chicago taxi archive originally replayed from S3. Kafka offsets preserve order. Each ten-second window starts fresh, so a quiet interval returns fares to baseline.</p><p>Zero or one pickup pays 1.00×. Each additional pickup adds 0.25× up to 2.00×. These thresholds illustrate the pricing decision.</p></article></div></section>
+</main><footer>Chicago taxi surge pricing <span>Local event-time replay</span></footer>
+<script>const data = __DATA__;
+/* SCRIPT */</script></body></html>
